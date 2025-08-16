@@ -14,7 +14,10 @@ Maximilian Schmidt
 from config import base_path
 import json
 import os
-import nest
+try:
+    import nestgpu as nest
+except ImportError:  # fall back to classic NEST if GPU version unavailable
+    import nest
 
 import numpy as np
 

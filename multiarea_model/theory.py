@@ -18,7 +18,10 @@ provedure.
 
 import json
 import pprint
-import nest
+try:
+    import nestgpu as nest
+except ImportError:  # fall back to CPU-only NEST
+    import nest
 import numpy as np
 
 from copy import copy
@@ -27,6 +30,15 @@ from .default_params import check_custom_params
 from dicthash import dicthash
 from .multiarea_helpers import create_mask, create_vector_mask, dict_to_vector
 from .theory_helpers import d_nu_d_mu_fb_numeric, d_nu_d_sigma_fb_numeric
+
+
+def set_kernel_status(params):
+    """Set NEST kernel parameters for both CPU and GPU backends."""
+    try:
+        nest.SetKernelStatus(params)
+    except TypeError:
+        for key, val in params.items():
+            nest.SetKernelStatus(key, val)
 
 
 class Theory:
@@ -74,10 +86,10 @@ class Theory:
         dim = np.shape(K)[0]
         nest.ResetKernel()
         nest.set_verbosity('M_FATAL')
-        nest.SetKernelStatus({'resolution': dt,
-                              'use_wfr': False,
-                              'print_time': False,
-                              'overwrite_files': True})
+        set_kernel_status({'resolution': dt,
+                           'use_wfr': False,
+                           'print_time': False,
+                           'overwrite_files': True})
 
         nest.SetDefaults('siegert_neuron', self.NP)
         # create neurons for external drive

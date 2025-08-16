@@ -1,5 +1,8 @@
 from multiarea_model import MultiAreaModel
-import nest
+try:
+    import nestgpu as nest
+except ImportError:  # fall back to CPU-only NEST
+    import nest
 import numpy as np
 
 
