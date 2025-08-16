@@ -16,7 +16,10 @@ is identified by a unique hash label.
 """
 
 import json
-import nest
+try:
+    import nestgpu as nest
+except ImportError:  # fallback to CPU-only NEST
+    import nest
 import numpy as np
 import os
 import pprint
@@ -35,6 +38,15 @@ try:
     sumatra_found = True
 except ImportError:
     sumatra_found = False
+
+
+def set_kernel_status(params):
+    """Set NEST kernel parameters for both CPU and GPU backends."""
+    try:
+        nest.SetKernelStatus(params)
+    except TypeError:
+        for key, val in params.items():
+            nest.SetKernelStatus(key, val)
 
 
 class Simulation:
@@ -149,17 +161,17 @@ class Simulation:
         num_processes = self.params['num_processes']
         local_num_threads = self.params['local_num_threads']
         vp = num_processes * local_num_threads
-        nest.SetKernelStatus({'resolution': self.params['dt'],
-                              'total_num_virtual_procs': vp,
-                              'overwrite_files': True,
-                              'data_path': os.path.join(self.data_dir, 'recordings'),
-                              'print_time': False})
+        set_kernel_status({'resolution': self.params['dt'],
+                           'total_num_virtual_procs': vp,
+                           'overwrite_files': True,
+                           'data_path': os.path.join(self.data_dir, 'recordings'),
+                           'print_time': False})
         if self.network.params['USING_NEST_3']:
-            nest.SetKernelStatus({'rng_seed': rng_seed})
+            set_kernel_status({'rng_seed': rng_seed})
         else:
-            nest.SetKernelStatus({'grng_seed': rng_seed,
-                                  'rng_seeds': list(range(rng_seed + 1,
-                                                          rng_seed + vp + 1))})
+            set_kernel_status({'grng_seed': rng_seed,
+                               'rng_seeds': list(range(rng_seed + 1,
+                                                       rng_seed + vp + 1))})
             self.pyrngs = [np.random.RandomState(s) for s in list(range(
                 rng_seed + vp + 1, rng_seed + 2 * (vp + 1)))]
         nest.SetDefaults(self.network.params['neuron_params']['neuron_model'],

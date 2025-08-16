@@ -12,7 +12,10 @@ config.py file. See config_template.py.
 """
 
 import json
-import nest
+try:
+    import nestgpu as nest
+except ImportError:  # fall back to CPU-only NEST
+    import nest
 import os
 import sys
 
